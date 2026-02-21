@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Facture - MADIBA SERVICES</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+<style>
+body{
+    background:#eef3ff;
+    font-family:'Poppins', sans-serif;
+    margin:0;
+}
+
+/* --- PAGE LOGIN --- */
+#loginBox {
+    position: fixed;
+    top:0; left:0; right:0; bottom:0;
+    background:#eef3ff;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+}
+#loginBoxInner {
+    background:white;
+    padding:40px;
+    border-radius:10px;
+    text-align:center;
+    box-shadow:0 0 15px rgba(0,0,0,0.2);
+}
+#loginBox input[type="password"] {
+    padding:10px;
+    font-size:16px;
+    width:200px;
+    margin-bottom:20px;
+}
+#loginBox button {
+    padding:10px 20px;
+    font-size:16px;
+    background:#1e4aa8;
+    color:white;
+    border:none;
+    cursor:pointer;
+    border-radius:5px;
+}
+#loginBox button:hover { background:#163c88; }
+#errorMsg {
+    color:red;
+    margin-top:10px;
+    display:none;
+}
+
+/* --- FACTURE --- */
+.facture{
+    width:900px;               
+    margin:30px auto;
+    background:white;
+    padding:50px 50px 180px 50px; /* padding-bottom augmenté pour bas.png plus bas */
+    box-sizing:border-box;
+    position:relative;
+    display:none; /* cachée au départ */
+}
+
+/* ENTETE */
+.entete{
+    border-bottom:4px solid #1e4aa8;
+    padding-bottom:15px;
+}
+
+.entete table{
+    width:100%;
+}
+
+.entete td:nth-child(2){
+    text-align:right;
+    font-weight:600;
+}
+
+.logo{
+    width:120px;
+}
+
+.titre-entreprise{
+    font-size:26px;
+    font-weight:800;
+    color:#1e4aa8;
+}
+
+.titre-facture-centre{
+    text-align:center;
+    font-size:40px;
+    font-weight:800;
+    color:#1e4aa8;
+    margin-top:20px;
+}
+
+.numero-centre{
+    text-align:center;
+    font-size:18px;
+    font-weight:600;
+}
+
+/* TABLE */
+table{
+    width:100%;
+    border-collapse:collapse;
+    margin-top:20px;
+}
+
+th{
+    background:#1e4aa8;
+    color:white;
+    padding:10px;
+}
+
+td{
+    border:1px solid #ddd;
+    padding:8px;
+    text-align:center;
+}
+
+input[type="number"], input[type="text"], textarea{
+    width:95%;
+    padding:5px;
+    font-family:'Poppins', sans-serif;
+    font-size:14px;
+}
+
+/* TOTAL */
+.total{
+    margin-top:20px;
+    text-align:right;
+    font-weight:700;
+    color:#1e4aa8;
+    line-height:1.8;
+}
+
+/* SIGNATURE */
+.signature{
+    margin-top:25px;
+    text-align:right;
+}
+
+/* PIED DE PAGE */
+.pied-page{
+    margin-top:80px; /* descendu */
+    text-align:center;
+}
+
+.pied-page img{
+    max-width:100%;
+    height:auto;
+}
+
+/* BOUTONS */
+.actions{
+    margin-top:15px;
+}
+
+button.factureBtn{
+    padding:8px 15px;
+    background:#1e4aa8;
+    color:white;
+    border:none;
+    cursor:pointer;
+    font-weight:600;
+    border-radius:5px;
+    margin-right:10px;
+}
+
+button.factureBtn:hover{
+    background:#163c88;
+}
+
+@media print{
+    .actions{
+        display:none;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<!-- PAGE LOGIN -->
+<div id="loginBox">
+  <div id="loginBoxInner">
+    <h2>Connexion MADIBA SERVICES</h2>
+    <input type="password" id="password" placeholder="Mot de passe">
+    <br>
+    <button onclick="verifierMotDePasse()">Se connecter</button>
+    <div id="errorMsg">Mot de passe incorrect</div>
+  </div>
+</div>
+
+<!-- FACTURE -->
+<div class="facture" id="facture">
+
+<div class="entete">
+<table>
+<tr>
+<td><img src="logos.png" class="logo"></td>
+<td>
+<div class="titre-entreprise">MADIBA SERVICES</div>
+Prestations de Services – Matériels Informatiques<br>
+Fournitures de Bureau – Fournitures Industrielles<br>
+Imprimerie – Sérigraphie
+</td>
+</tr>
+</table>
+</div>
+
+<div class="titre-facture-centre">FACTURE</div>
+<div class="numero-centre" id="numeroFacture"></div>
+
+<p><strong>Date :</strong>
+<input type="date" id="dateFacture">
+</p>
+
+<p>
+<strong>Client :</strong><br>
+<textarea rows="2" placeholder="Nom et détails du client" style="font-weight:bold;"></textarea>
+</p>
+
+<table>
+<tr>
+<th>Désignation</th>
+<th>Quantité</th>
+<th>Prix Unitaire</th>
+<th>Total</th>
+</tr>
+<tbody id="produits"></tbody>
+</table>
+
+<div class="actions">
+<button class="factureBtn" onclick="ajouterProduit()">Ajouter</button>
+<button class="factureBtn" onclick="window.print()">Imprimer</button>
+<button class="factureBtn" onclick="telechargerPDF()">Télécharger PDF</button>
+</div>
+
+<div class="total" id="totalFacture">
+Montant Total HT : 0 F CFA<br>
+TVA 18% : 0 F CFA<br>
+Montant TTC : 0 F CFA
+</div>
+
+<div>
+<label style="font-weight:bold; color:#1e4aa8;">Mention spéciale :</label>
+<textarea rows="3" placeholder="Écrivez ici une mention spéciale..."></textarea>
+</div>
+
+<div class="signature">
+Le Gérant<br>
+<img src="tampon.png" width="160">
+</div>
+
+<div class="pied-page">
+<img src="Capture.png" crossorigin="anonymous">
+</div>
+
+</div>
+
+<script>
+/* --- MOT DE PASSE --- */
+function verifierMotDePasse(){
+    const mdp = document.getElementById("password").value;
+    if(mdp === "madiba"){
+        document.getElementById("loginBox").style.display = "none";
+        document.getElementById("facture").style.display = "block";
+        initFacture();
+    } else {
+        document.getElementById("errorMsg").style.display = "block";
+    }
+}
+
+/* --- FACTURE --- */
+function initFacture(){
+    genererNumeroFacture();
+    let today = new Date().toISOString().substr(0,10);
+    document.getElementById("dateFacture").value = today;
+}
+
+function formatMoney(nombre){
+    return nombre.toLocaleString('fr-FR') + " F CFA";
+}
+
+function ajouterProduit(){
+    let table = document.getElementById("produits");
+    let row = table.insertRow();
+    row.innerHTML = `
+        <td><input type="text" onchange="calculerTotal()"></td>
+        <td><input type="number" value="1" min="0" onchange="calculerTotal()"></td>
+        <td><input type="number" value="0" min="0" onchange="calculerTotal()"></td>
+        <td>0</td>
+    `;
+    calculerTotal();
+}
+
+function calculerTotal(){
+    let lignes = document.querySelectorAll("#produits tr");
+    let totalHT = 0;
+
+    lignes.forEach(ligne=>{
+        let qte = parseFloat(ligne.cells[1].children[0].value) || 0;
+        let prix = parseFloat(ligne.cells[2].children[0].value) || 0;
+        let totalLigne = qte * prix;
+        ligne.cells[3].innerText = formatMoney(totalLigne);
+        totalHT += totalLigne;
+    });
+
+    let tva = totalHT * 0.18;
+    let ttc = totalHT + tva;
+
+    document.getElementById("totalFacture").innerHTML = 
+        `Montant Total HT : ${formatMoney(totalHT)}<br>
+         TVA 18% : ${formatMoney(tva)}<br>
+         Montant TTC : ${formatMoney(ttc)}`;
+}
+
+function genererNumeroFacture(){
+    const annee = new Date().getFullYear();
+    const numero = Math.floor(1000 + Math.random() * 9000);
+    document.getElementById("numeroFacture").innerText = `N° ${numero}-${annee}`;
+}
+
+function telechargerPDF(){
+    const element = document.getElementById("facture");
+
+    document.querySelectorAll("input, textarea").forEach(el => el.blur());
+    calculerTotal();
+
+    const images = element.querySelectorAll("img");
+    const promises = [];
+
+    images.forEach(img => {
+        if (!img.complete) {
+            promises.push(new Promise(resolve => {
+                img.onload = resolve;
+                img.onerror = resolve;
+            }));
+        }
+    });
+
+    Promise.all(promises).then(() => {
+        const options = {
+            margin: 10,
+            filename: 'Facture_MADIBA_SERVICES.pdf',
+            image: { type: 'jpeg', quality: 1 },
+            html2canvas: { scale: 2, useCORS: true },
+            jsPDF: { unit: 'pt', format: [element.offsetWidth, element.offsetHeight] } // TAILLE REELLE
+        };
+        html2pdf().set(options).from(element).save();
+    });
+}
+</script>
+
+</body>
+</html>
